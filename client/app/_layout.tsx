@@ -22,8 +22,10 @@ export default function RootLayout() {
           headerShown: false
         }}
       >
-        <Stack.Screen name="index" options={{ title: "" }} />
+        <Stack.Screen name="(tabs)" options={{ title: "" }} />
+        <Stack.Screen name="debt-detail" options={{ title: "" }} />
       </Stack>
+      <StatusBar style="auto" />
       <Toast />
     </Provider>
   );

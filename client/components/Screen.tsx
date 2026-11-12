@@ -18,7 +18,10 @@ import { StatusBar } from 'expo-status-bar';
 import {
   KeyboardAwareScrollView,
   KeyboardAwareFlatList,
-  KeyboardAwareSectionList
+  KeyboardAwareSectionList,
+  KeyboardAwareScrollViewProps,
+  KeyboardAwareFlatListProps,
+  KeyboardAwareSectionListProps,
 } from 'react-native-keyboard-aware-scroll-view';
 
 /**
@@ -105,8 +108,8 @@ const KeyboardAwareScrollable = ({
   const commonProps = {
     ...childAttrs,
     contentContainerStyle: enhancedContentStyle,
-    keyboardShouldPersistTaps: childAttrs['keyboardShouldPersistTaps'] ?? 'handled',
-    keyboardDismissMode: childAttrs['keyboardDismissMode'] ?? 'on-drag',
+    keyboardShouldPersistTaps: (childAttrs['keyboardShouldPersistTaps'] as 'always' | 'never' | 'handled' | undefined) ?? 'handled',
+    keyboardDismissMode: (childAttrs['keyboardDismissMode'] as 'none' | 'interactive' | 'on-drag' | undefined) ?? 'on-drag',
     enableOnAndroid: true,
     // 类似于原代码中的 setTimeout/scrollToEnd 逻辑，这里设置额外的滚动高度确保输入框可见
     extraHeight: 100,
@@ -122,15 +125,15 @@ const KeyboardAwareScrollable = ({
   // 根据组件类型返回对应的 KeyboardAware 版本
   // 注意：不再使用 KeyboardAvoidingView，直接替换为增强版 ScrollView
   if (t === ScrollView) {
-    return <KeyboardAwareScrollView {...commonProps} />;
+    return <KeyboardAwareScrollView {...(commonProps as KeyboardAwareScrollViewProps)} />;
   }
 
   if (t === FlatList) {
-    return <KeyboardAwareFlatList {...commonProps} />;
+    return <KeyboardAwareFlatList {...(commonProps as KeyboardAwareFlatListProps<unknown>)} />;
   }
 
   if (t === SectionList) {
-    return <KeyboardAwareSectionList {...commonProps} />;
+    return <KeyboardAwareSectionList {...(commonProps as KeyboardAwareSectionListProps<unknown>)} />;
   }
 
   // 理论上不应运行到这里，如果是非标准组件则原样返回，仅修改样式
@@ -170,7 +173,6 @@ const RawScreen = ({
       if (t === Modal) return false;
       const props = element.props as Record<string, unknown> | undefined;
       // 仅识别“垂直”滚动容器；横向滚动不视为页面已处理垂直滚动
-      // eslint-disable-next-line react/prop-types
       const isHorizontal = !!(props && props.horizontal === true);
       if ((t === ScrollView || t === FlatList || t === SectionList) && !isHorizontal) return true;
       const c: React.ReactNode | undefined = props && 'children' in props
