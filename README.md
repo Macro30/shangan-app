@@ -1,261 +1,144 @@
-# Expo App + Express.js
+# 上岸 · 个人负债还款管理 App
 
-## 目录结构规范（严格遵循）
+一款**纯本地离线**的移动端负债还款管理工具。不需要登录注册、不依赖任何后端接口与云同步，所有数据仅保存在用户手机本地（AsyncStorage），隐私安全。
 
-当前仓库是一个 monorepo（基于 pnpm 的 workspace）
+应用名称统一为「上岸」，目标平台为 **Android**，包名：`com.shangan.debttracker`。
 
-- Expo 代码在 client 目录，Express.js 代码在 server 目录
-- 本模板默认无 Tab Bar，可按需改造
+---
 
-├── client/                     # React Native 前端代码
-│   ├── app/                    # Expo Router 路由目录（仅路由配置）
-│   │   ├── _layout.tsx         # 根布局文件（必需，务必阅读）
-│   │   └── index.tsx           # 首页
-│   ├── screens/                # 页面实现目录（与 app/ 路由对应）
-│   │   └── demo/               # 示例页面
-│   │       └── index.tsx
-│   ├── components/             # 可复用组件
-│   │   └── Screen.tsx          # 页面容器组件（必用）
-│   ├── hooks/                  # 自定义 Hooks
-│   ├── contexts/               # React Context 代码
-│   ├── utils/                  # 工具函数
-│   ├── assets/                 # 静态资源
-|   └── package.json            # Expo 应用 package.json
-├── server/                     # 服务端代码根目录 (Express.js)
-|   ├── src/
-│   │   └── index.ts            # 服务端入口文件
-|   └── package.json            # 服务端 package.json
-├── package.json
-├── .cozeproj                   # 预置脚手架脚本（禁止修改）
-└── .coze                       # 配置文件（禁止修改）
+## 功能列表
 
-## 样式方案
+### 首页 · 数据总览
+- 关键指标卡片：总负债、本月应还、本月已还、累计已付利息
+- 图表（react-native-svg 轻量手绘）：负债余额逐月下降曲线、各笔债务占比
+- 本月待还债务清单，按还款日排序
 
-基于 tailwindcss 进行样式开发（底层基于 Uniwind）
+### 债务管理
+- 新增 / 编辑 / 删除多笔负债
+- 字段：债务名称、债务类型（信用卡 / 网贷 / 消费分期 / 房贷 / 车贷 / 亲友借款 / 其他）、当前剩余本金、年化利率、每期最低还款额、账单日、还款日、起始日期、备注
+- 列表支持按剩余本金 / 利率 / 还款日排序，支持按类型筛选
+- 表单输入校验：金额必须为正数、利率 0-100、日期合法
 
-写法示例：
+### 还款计划
+- 根据全部债务自动生成按月还款计划表，展示每月应还总额、利息、本金
+- 支持两种策略一键切换：
+  - **雪球法**：优先结清余额最小的债务
+  - **雪崩法**：优先偿还利率最高的债务
+- 切换后重新计算并展示：预计总利息、预计全部结清时间、每月需还总额
+- 可设置每月可用于还款的总预算，App 据此自动分配到各笔债务并给出建议还款顺序
 
-```tsx
-<View className="flex-1 bg-white dark:bg-gray-900 p-4"></View>
-```
+### 还款记录
+- 记录每次实际还款：日期、金额、对应债务、备注
+- 保存后自动扣减对应债务的剩余本金，并刷新所有统计与进度
+- 支持查看历史记录、补录、修改、删除
 
-```tsx
-<Text
-  className="text-lg font-bold text-gray-900 dark:text-white"
-  selectionColorClassName="accent-blue-500"
->
-  Hello World
-</Text>
-```
+### 单笔债务详情页
+- 展示已还本金、已付利息（估算）、还款进度条、按当前利率估算的剩余利息
+- **提前还款模拟器**：输入一笔额外还款金额，测算可节省的利息与可提前结清的月数
 
-Uniwind 官方文档：https://docs.uniwind.dev/llms.txt
+### 还款日提醒
+- 基于本地通知（expo-notifications），支持提前 1 天与当天提醒
+- 每笔债务可单独开关
 
-## 如何进行静态校验（TSC + ESLint）
+### 数据备份
+- 一键导出全部数据为 JSON 文件保存到手机本地
+- 支持导入恢复（粘贴 JSON 还原或用文件选择器导入），防止换机丢数据
+
+### 通用体验
+- 底部 Tab 导航：首页 / 债务 / 计划 / 记录 / 设置
+- 卡片式布局，浅色为主 + 暗色模式适配
+- 金额数字使用等宽字体突出显示
+- 所有列表提供空状态引导文案
+- 金额统一以「元」为单位并保留两位小数，全部计算在前端完成
+
+---
+
+## 技术栈
+
+| 类别 | 技术 |
+|------|------|
+| 框架 | Expo 54 (React Native) + TypeScript |
+| 导航 | expo-router（Stack + 底部 Tabs） |
+| 持久化 | @react-native-async-storage/async-storage |
+| 本地通知 | expo-notifications |
+| 图表 | react-native-svg（轻量手绘，无重型图表库） |
+| 文件备份 | expo-file-system / expo-document-picker / expo-sharing |
+| 样式 | tailwindcss（Uniwind）+ 设计 tokens（client/global.css） |
+
+项目为 pnpm monorepo，Expo 代码位于 `client/`，Express.js 代码位于 `server/`（本 App 纯本地，未使用后端接口）。
+
+---
+
+## 本地运行
 
 ```bash
-# 对 client 和 server 目录同时进行校验
-pnpm -w lint:all
+# 1. 安装依赖（仓库根目录）
+pnpm install
 
-# 对 client 目录进行校验
+# 2. 安装 client 依赖
+cd client
+npm install   # 或使用 pnpm install
+```
+
+### Web 预览
+
+```bash
+cd client
+npx expo start --web
+```
+
+### Android 真机 / 模拟器运行
+
+```bash
+cd client
+npx expo run:android
+```
+
+> 需要本机配置好 Android SDK / 模拟器环境。也可使用 Expo Go 扫码体验：`npx expo start` 后使用 Expo Go 扫描二维码（本地通知等原生能力在 Expo Go 中受支持）。
+
+---
+
+## Android 打包
+
+### 生成开发构建 / 本地预编译
+
+```bash
+cd client
+npx expo run:android --variant release
+```
+
+### EAS Build（云打包）
+
+```bash
+# 首次使用需登录 EAS 账号
+cd client
+npx eas-cli login
+
+# 生成 Android production 构建
+npx eas build --platform android --profile production
+```
+
+构建配置在 `client/app.config.ts` 中：
+- 应用名称：上岸
+- Android 包名：`com.shangan.debttracker`
+- versionCode：1，versionName：1.0.0
+
+---
+
+## 静态检查
+
+```bash
+# 客户端（TS + ESLint）
 pnpm -w lint:client
 
-# 对 server 目录进行校验
-pnpm -w lint:server
+# 全部（含 server）
+pnpm -w lint:all
 ```
 
-## 如何修改主题模式（跟随系统、固定暗色、固定亮色）
+---
 
-默认为跟随系统，如果用户明确指定为“暗色”或“亮色”，需要修改 `client/components/ColorSchemeUpdater.tsx` 的 `DEFAULT_THEME` 变量为合适的值
+## 数据说明
 
-## 如何定制主题 design tokens
-
-当前项目的**设计系统**基于 tailwindcss 实现，核心入口文件为 `client/global.css`，如果需要定制主题，应该**阅读并修改 `client/global.css` 文件**
-
-## 路由及 Tab Bar 实现规范
-
-### 方案一：无 Tab Bar（Stack 导航）
-
-适用于线性流程应用，采用简化的目录结构：
-
-```
-client/app/
-├── _layout.tsx         # 根布局（Stack 导航配置）
-├── index.tsx           # 应用入口
-├── detail.tsx          # 详情页（通过 params 传递数据）
-└── +not-found.tsx      # 404 页面
-```
-
-**根布局配置** `client/app/_layout.tsx`：
-
-以下仅为代码片段供写法参考
-
-```tsx
-<Stack screenOptions={{ headerShown: false }}>
-  <Stack.Screen name="index" />
-  <Stack.Screen name="detail" />
-</Stack>
-```
-
-**应用入口** `client/app/index.tsx`：
-```tsx
-export { default } from "@/screens/home";
-```
-> **禁止事项**：无 Tab Bar 场景下，不得创建 `(tabs)` 目录。
-
-### 方案二：有 Tab Bar（Tabs 导航）
-
-采用路由分组实现底部导航栏：
-```
-client/app/
-├── _layout.tsx              # 根布局
-├── (tabs)/
-│   ├── _layout.tsx          # Tab 导航配置
-│   ├── index.tsx            # 默认 Tab（必须存在）
-│   ├── discover.tsx         # 发现页
-│   └── profile.tsx          # 个人中心
-├── detail.tsx               # Tab 外的独立页面（通过 params 传递数据）
-└── +not-found.tsx
-```
-> **⚠️ [CRITICAL]**： `app/index.tsx` 优先级高于 `(tabs)/index.tsx`，会导致首页无 Tab Bar。**当有(tabs)/index.tsx时必须删除 `app/index.tsx`**。
-
-**根布局配置** `client/app/_layout.tsx`：
-
-以下仅为代码片段供写法参考
-
-```tsx
-<Stack screenOptions={{ headerShown: false }}>
-  <Stack.Screen name="(tabs)" />
-  <Stack.Screen name="detail" />
-</Stack>
-```
-
-**应用入口** `client/app/(tabs)/index.tsx`：
-```tsx
-export { default } from "@/screens/home";
-```
-
-**Tab 布局配置** `client/app/(tabs)/_layout.tsx`：
-
-```tsx
-import { Tabs } from 'expo-router';
-import { Platform } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FontAwesome6 } from '@expo/vector-icons';
-import { useCSSVariable } from 'uniwind';
-
-export default function TabLayout() {
-  const insets = useSafeAreaInsets();
-  const [background, muted, accent, border] = useCSSVariable([
-    '--color-background',
-    '--color-muted',
-    '--color-accent',
-    '--color-border',
-  ]) as string[];
-
-  let tabBarStyle = {
-    backgroundColor: background,
-    borderTopWidth: 1,
-    borderTopColor: border,
-  };
-
-  // 用于修复 Web 上高度异常的问题（这个 if 逻辑必须添加）
-  if (Platform.OS === 'web') {
-    tabBarStyle = {
-      ...tabBarStyle,
-      height: 'auto',
-    }
-  }
-
-  return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle,
-        tabBarActiveTintColor: accent,
-        tabBarInactiveTintColor: muted,
-      }}
-    >
-      {/* name 必须与文件名完全一致 */}
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: '首页',
-          tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="house" size={20} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="discover"
-        options={{
-          title: '发现',
-          tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="compass" size={20} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: '我的',
-          tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="user" size={20} color={color} />
-          ),
-        }}
-      />
-    </Tabs>
-  );
-}
-```
-
-**Tab 页面文件** `client/app/(tabs)/index.tsx`：
-```tsx
-export { default } from "@/screens/home";
-```
-
-### 注意事项
-
-在改动 `client/app/_layout.tsx` 前，必须先阅读该文件，再进行修改操作
-
-以下是需要保留的重要逻辑
-
-- 保留 global.css 引入（tailwindcss 生效的关键）
-- 保留 Provider 的使用
-
-## 依赖管理与模块导入规范
-
-### 依赖安装
-**禁止**使用 `npm` 或 `yarn`，按目录区分安装命令：
-
-| 目录 | 安装命令 | 说明 |
-|------|----------|------|
-| `client/` | `npx expo install <package>` | Expo 会自动选择与 SDK 兼容的版本 |
-| `server/` | `pnpm add <package>` | 使用 pnpm 管理后端依赖 |
-
-```bash
-# client 目录（Expo 项目）
-cd client && npx expo install expo-camera expo-image-picker
-
-# server 目录（Express 项目）
-cd server && pnpm add axios cors
-```
-
-**网络问题处理**：`npx expo install` 可能因网络原因失败，失败时重试 2 次，仍失败则改用 `pnpm add` 安装
-
-## Expo 开发规范
-
-### 路径别名
-
-Expo 配置了 `@/` 路径别名指向 `client/` 目录：
-
-```tsx
-// 正确
-import { Screen } from '@/components/Screen';
-
-// 避免相对路径
-import { Screen } from '../../../components/Screen';
-```
-
-## 本地开发
-
-`coze-dev dev`：用来首次启动前后端服务，也可以用来重启前后端服务（该命令会先尝试杀掉占用端口的进程，再启动服务）
+- 所有数据保存在本机 AsyncStorage，键为 `debts`、`payments`、`settings` 等
+- 导出备份文件为 JSON，可在设置页一键导出 / 导入
+- 卸载 App 会清除本地数据，请提前导出备份
