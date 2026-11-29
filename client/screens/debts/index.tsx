@@ -18,6 +18,7 @@ import DebtFormModal from '@/components/forms/DebtFormModal';
 import { useDebts } from '@/contexts/DebtContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { debtMonthly } from '@/utils/payoff';
+import { debtOverdue } from '@/utils/overdue';
 import { DEBT_TYPES, type Debt, type DebtType } from '@/types';
 import { fmtMoney } from '@/utils/money';
 
@@ -36,7 +37,7 @@ const DEBT_TYPE_ICON: Record<string, string> = {
 export default function DebtsScreen() {
   const insets = useSafeAreaInsets();
   const router = useSafeRouter();
-  const { debts, addDebt, updateDebt, deleteDebt } = useDebts();
+  const { debts, payments, addDebt, updateDebt, deleteDebt } = useDebts();
   const [modalVisible, setModalVisible] = useState(false);
   const [editing, setEditing] = useState<Debt | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('principal');
@@ -109,8 +110,17 @@ export default function DebtsScreen() {
       item.originalPrincipal > 0
         ? Math.min(1, Math.max(0, (item.originalPrincipal - item.principal) / item.originalPrincipal))
         : 0;
+    const od = debtOverdue(item, payments);
     return (
       <Card className="mb-3" style={{ padding: 16 }}>
+        {od?.overdue && (
+          <View className="mb-2 flex-row items-center rounded-lg bg-red-50 dark:bg-red-500/15 px-3 py-1.5">
+            <FontAwesome6 name="triangle-exclamation" size={12} color="#ef4444" />
+            <Text className="ml-2 text-red-500 dark:text-red-400 text-xs font-semibold">
+              已逾期 {od.days} 天 · 请尽快还款
+            </Text>
+          </View>
+        )}
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => router.navigate('/debt-detail', { id: item.id })}

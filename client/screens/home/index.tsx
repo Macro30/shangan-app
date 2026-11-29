@@ -24,6 +24,7 @@ import { DonutChart, Legend, BalanceLineChart, BarChart } from '@/components/Cha
 import { useDebts } from '@/contexts/DebtContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { simulatePayoff, debtMonthly } from '@/utils/payoff';
+import { debtOverdue } from '@/utils/overdue';
 import { r2, fmtMoney } from '@/utils/money';
 
 const DEBT_TYPE_ICON: Record<string, string> = {
@@ -102,13 +103,19 @@ export default function HomeScreen() {
     return due;
   }, [debts]);
 
-  // 本月待还清单（按还款日排序）
+  // 本月待还清单：逾期项置顶（按逾期天数降序），其余按还款日排序
   const dueList = useMemo(() => {
-    const dueDaySort = (a: number, b: number) => a - b;
     return debts
       .filter((d) => d.principal > 0.009)
-      .sort((a, b) => dueDaySort(a.dueDay, b.dueDay));
-  }, [debts]);
+      .map((d) => ({ debt: d, od: debtOverdue(d, payments) }))
+      .sort((a, b) => {
+        const ao = a.od?.overdue ? 1 : 0;
+        const bo = b.od?.overdue ? 1 : 0;
+        if (ao !== bo) return bo - ao;
+        if (ao === 1) return (b.od?.days ?? 0) - (a.od?.days ?? 0);
+        return a.debt.dueDay - b.debt.dueDay;
+      });
+  }, [debts, payments]);
 
   const paidRatio = metrics.monthDue > 0 ? metrics.monthPaid / metrics.monthDue : 1;
 
@@ -251,12 +258,13 @@ export default function HomeScreen() {
             </Card>
           ) : (
             <View className="gap-2">
-              {dueList.map((d, i) => {
+              {dueList.map(({ debt: d, od }, i) => {
                 const paid = payments
                   .filter((p) => p.debtId === d.id && dayjs(p.date).format('YYYY-MM') === monthKey)
                   .reduce((s, p) => s + p.amount, 0);
                 const due = Math.max(0, r2(debtMonthly(d) - paid));
-                const daysToDue = d.dueDay - today.date();
+                const isOver = od?.overdue;
+                const daysToDue = isOver ? -1 : d.dueDay - today.date();
                 return (
                   <TouchableOpacity
                     key={d.id}
@@ -269,13 +277,22 @@ export default function HomeScreen() {
                         <Text className="text-slate-400 dark:text-slate-500 text-xs mt-0.5">
                           {d.type} · 还款日 {d.dueDay} 日
                         </Text>
+                        {isOver && (
+                          <Text className="text-red-500 dark:text-red-400 text-xs font-semibold mt-1">
+                            已逾期 {od?.days} 天
+                          </Text>
+                        )}
                       </View>
                       <View className="items-end">
                         <Text className="text-slate-900 dark:text-white font-mono text-sm">¥{fmtMoney(d.principal)}</Text>
                         <View className="mt-1 flex-row items-center">
-                          <Text className={`text-xs font-mono ${daysToDue < 0 ? 'text-red-500' : daysToDue <= 3 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}>
-                            还差 ¥{fmtMoney(due)}
-                          </Text>
+                          {isOver ? (
+                            <Text className="text-red-500 font-mono text-xs font-bold">请尽快还款</Text>
+                          ) : (
+                            <Text className={`text-xs font-mono ${daysToDue <= 3 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}>
+                              还差 ¥{fmtMoney(due)}
+                            </Text>
+                          )}
                         </View>
                       </View>
                     </Card>

@@ -19,6 +19,7 @@ import { Card, Money, ProgressBar, PALETTE, Row, IconBadge } from '@/components/
 import { useDebts } from '@/contexts/DebtContext';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
 import { debtMonthly, simulateFixed } from '@/utils/payoff';
+import { debtOverdue } from '@/utils/overdue';
 import { fmtMoney, parseMoney } from '@/utils/money';
 
 const TYPE_ICON: Record<string, string> = {
@@ -90,6 +91,8 @@ export default function DebtDetailScreen() {
   const debtPayments = payments
     .filter((p) => p.debtId === debt.id)
     .sort((a, b) => (a.date < b.date ? 1 : -1));
+
+  const overdueInfo = debtOverdue(debt, payments);
 
   const doDelete = () => {
     Alert.alert('删除债务', `确定删除「${debt.name}」？`, [
@@ -172,6 +175,25 @@ export default function DebtDetailScreen() {
             )}
           </View>
         </Card>
+
+        {/* 逾期警示 */}
+        {overdueInfo?.overdue && (
+          <Card className="mt-3 border border-red-100 dark:border-red-500/20 bg-red-50 dark:bg-red-500/10">
+            <View className="flex-row items-start">
+              <View className="h-9 w-9 items-center justify-center rounded-xl bg-red-100 dark:bg-red-500/20">
+                <FontAwesome6 name="triangle-exclamation" size={16} color="#DC2626" />
+              </View>
+              <View className="flex-1 ml-3">
+                <Text className="text-red-600 dark:text-red-400 text-base font-bold">
+                  已逾期 {overdueInfo.days} 天
+                </Text>
+                <Text className="text-red-500 dark:text-red-400/80 text-xs mt-1 leading-4">
+                  该笔债务到期日（{overdueInfo.dueDate}）后尚未录入还款记录，请尽快安排还款。此处仅为逾期警示，不自动计算罚息。
+                </Text>
+              </View>
+            </View>
+          </Card>
+        )}
 
         {/* 利息估算 */}
         <Card className="mt-3">
