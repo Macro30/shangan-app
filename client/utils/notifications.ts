@@ -1,6 +1,8 @@
 import { Platform } from 'react-native';
+import dayjs from 'dayjs';
 import * as Notifications from 'expo-notifications';
 import type { Debt } from '@/types';
+import { debtMonthly } from '@/utils/payoff';
 
 // 本地通知配置（仅原生端生效，Web 端跳过）
 Notifications.setNotificationHandler({
@@ -62,7 +64,7 @@ export async function scheduleAllReminders(debts: Debt[]): Promise<void> {
       await Notifications.scheduleNotificationAsync({
         content: {
           title,
-          body: `${d.name} 需还最低 ${d.minPayment.toFixed(2)} 元，剩余本金 ${d.principal.toFixed(2)} 元`,
+          body: `${d.name} 本月月供 ${debtMonthly(d).toFixed(2)} 元，剩余本金 ${d.principal.toFixed(2)} 元`,
           sound: 'default',
         },
         trigger: {

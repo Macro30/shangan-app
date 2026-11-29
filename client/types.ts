@@ -29,8 +29,8 @@ export interface Debt {
   principal: number;
   /** 年化利率（%） */
   annualRate: number;
-  /** 每期最低还款额（元） */
-  minPayment: number;
+  /** 分期期数（等额本息） */
+  terms: number;
   /** 账单日 1-31 */
   billDay: number;
   /** 还款日 1-31 */
@@ -51,6 +51,8 @@ export interface Payment {
   debtId: string;
   date: string; // YYYY-MM-DD
   amount: number; // 元
+  /** 本次还款中计入利息的部分（元），剩余计入本金 */
+  interest?: number;
   note: string;
   createdAt: string;
 }

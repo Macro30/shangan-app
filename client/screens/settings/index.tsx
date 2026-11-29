@@ -32,7 +32,8 @@ export default function SettingsScreen() {
   const storageInfo = useMemo(() => {
     const total = debts.reduce((s, d) => s + d.originalPrincipal, 0);
     const remain = debts.reduce((s, d) => s + d.principal, 0);
-    return { total, remain, paid: total - remain, count: payments.length };
+    const paidInterest = payments.reduce((s, p) => s + (p.interest ?? 0), 0);
+    return { total, remain, paid: total - remain, count: payments.length, paidInterest };
   }, [debts, payments]);
 
   const grantPermission = async () => {
@@ -193,6 +194,9 @@ export default function SettingsScreen() {
           <Row label="累计已还本金">
             <Text className="text-emerald-600 text-sm font-mono">¥{storageInfo.paid.toFixed(2)}</Text>
           </Row>
+          <Row label="累计已付利息">
+            <Text className="text-rose-600 text-sm font-mono">¥{storageInfo.paidInterest.toFixed(2)}</Text>
+          </Row>
           <Row label="当前剩余本金">
             <Text className="text-slate-700 dark:text-slate-200 text-sm font-mono">¥{storageInfo.remain.toFixed(2)}</Text>
           </Row>
@@ -246,7 +250,7 @@ export default function SettingsScreen() {
             <TouchableOpacity
               onPress={exportData}
               disabled={busy}
-              className="flex-1 py-3 rounded-xl items-center flex-row justify-center bg-blue-600"
+              className="flex-1 py-3 rounded-xl items-center flex-row justify-center bg-brand"
             >
               {busy ? <ActivityIndicator color="#fff" size="small" /> : <FontAwesome6 name="download" size={14} color="#fff" />}
               <Text className="text-white font-medium ml-2">导出备份</Text>

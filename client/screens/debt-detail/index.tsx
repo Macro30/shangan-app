@@ -18,7 +18,7 @@ import { Screen } from '@/components/Screen';
 import { Card, Money, ProgressBar, PALETTE, Row, IconBadge } from '@/components/ui';
 import { useDebts } from '@/contexts/DebtContext';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
-import { simulateSingleDebt, monthsElapsed } from '@/utils/payoff';
+import { debtMonthly, simulateFixed } from '@/utils/payoff';
 import { fmtMoney, parseMoney } from '@/utils/money';
 
 const TYPE_ICON: Record<string, string> = {
@@ -48,29 +48,27 @@ export default function DebtDetailScreen() {
       debt.originalPrincipal > 0
         ? Math.min(1, paidPrincipal / debt.originalPrincipal)
         : 0;
-    const remainingSim = simulateSingleDebt(debt.principal, debt.annualRate, debt.minPayment);
-    const totalInterestFull = simulateSingleDebt(debt.originalPrincipal, debt.annualRate, debt.minPayment);
-    const paidInterestEstimate = Math.max(
-      0,
-      r2v(totalInterestFull.totalInterest - remainingSim.totalInterest)
-    );
-    const elapsed = monthsElapsed(debt.startDate);
+    const monthPay = debtMonthly(debt);
+    const remainingSim = simulateFixed(debt.principal, debt.annualRate, monthPay);
+    // 实际已付利息：只统计该笔债务已归还的利息部分
+    const actualPaidInterest = payments
+      .filter((p) => p.debtId === debt.id)
+      .reduce((s, p) => s + (p.interest ?? 0), 0);
     return {
       paidPrincipal,
       progress,
+      monthPay,
       remainingInterest: remainingSim.totalInterest,
-      totalInterest: totalInterestFull.totalInterest,
-      paidInterestEstimate,
       remainingMonths: remainingSim.months,
-      elapsed,
+      actualPaidInterest: r2v(actualPaidInterest),
     };
-  }, [debt]);
+  }, [debt, payments]);
 
   const simResult = useMemo(() => {
     if (!debt || !detail) return null;
     const extraAmt = parseMoney(extra);
     if (extraAmt <= 0 || extraAmt > debt.principal) return null;
-    const newSim = simulateSingleDebt(debt.principal - extraAmt, debt.annualRate, debt.minPayment);
+    const newSim = simulateFixed(debt.principal - extraAmt, debt.annualRate, detail.monthPay);
     const saveInterest = Math.max(0, detail.remainingInterest - newSim.totalInterest);
     const saveMonths = Math.max(0, detail.remainingMonths - newSim.months);
     return { saveInterest, saveMonths };
@@ -81,7 +79,7 @@ export default function DebtDetailScreen() {
       <Screen>
         <View className="flex-1 items-center justify-center">
           <Text className="text-slate-400">债务不存在或已删除</Text>
-          <TouchableOpacity onPress={() => router.back()} className="mt-4 px-5 py-2.5 rounded-xl bg-blue-600">
+          <TouchableOpacity onPress={() => router.back()} className="mt-4 px-5 py-2.5 rounded-xl bg-brand">
             <Text className="text-white">返回</Text>
           </TouchableOpacity>
         </View>
@@ -161,8 +159,11 @@ export default function DebtDetailScreen() {
             <Row label="账单日 / 还款日">
               <Text className="text-slate-700 dark:text-slate-200 text-sm">{debt.billDay} 日 / {debt.dueDay} 日</Text>
             </Row>
-            <Row label="每期最低还款">
-              <Money value={debt.minPayment} className="text-slate-700 dark:text-slate-200 text-sm" />
+            <Row label="分期期数">
+              <Text className="text-slate-700 dark:text-slate-200 text-sm">{debt.terms ?? 12} 期</Text>
+            </Row>
+            <Row label="每月月供">
+              <Money value={detail.monthPay} className="text-slate-700 dark:text-slate-200 text-sm" />
             </Row>
             {!!debt.note && (
               <Row label="备注">
@@ -174,11 +175,11 @@ export default function DebtDetailScreen() {
 
         {/* 利息估算 */}
         <Card className="mt-3">
-          <Text className="text-slate-900 dark:text-white text-base font-semibold mb-2">利息估算</Text>
+          <Text className="text-slate-900 dark:text-white text-base font-semibold mb-2">利息概况</Text>
           <View className="flex-row gap-3">
             <View className="flex-1 rounded-xl bg-slate-50 dark:bg-slate-800 p-3">
-              <Text className="text-slate-400 dark:text-slate-500 text-xs">已付利息(估算)</Text>
-              <Money value={detail.paidInterestEstimate} className="text-rose-600 dark:text-rose-400 text-base font-bold mt-1" />
+              <Text className="text-slate-400 dark:text-slate-500 text-xs">已付利息</Text>
+              <Money value={detail.actualPaidInterest} className="text-rose-600 dark:text-rose-400 text-base font-bold mt-1" />
             </View>
             <View className="flex-1 rounded-xl bg-slate-50 dark:bg-slate-800 p-3">
               <Text className="text-slate-400 dark:text-slate-500 text-xs">剩余利息(估算)</Text>
@@ -186,7 +187,7 @@ export default function DebtDetailScreen() {
             </View>
           </View>
           <Text className="text-slate-400 dark:text-slate-500 text-xs mt-3 leading-4">
-            按当前本金和{debt.annualRate}%年利率，以月还最低计算，预计还需 {detail.remainingMonths || 0} 个月结清。
+            已付利息按实际还款记录累加；剩余按当前本金、{debt.annualRate}% 年利率与月供 {detail.monthPay.toFixed(2)} 估算，预计还需 {detail.remainingMonths || 0} 个月结清。
           </Text>
         </Card>
 

@@ -19,6 +19,7 @@ import { SmartDateInput } from '@/components/SmartDateInput';
 import { Segmented } from '@/components/ui';
 import { DEBT_TYPES, type Debt, type DebtType } from '@/types';
 import { PALETTE } from '@/components/ui';
+import { amortMonthly, amortTotalInterest } from '@/utils/payoff';
 
 function Label({ text, required }: { text: string; required?: boolean }) {
   return (
@@ -67,7 +68,7 @@ export default function DebtFormModal({ visible, data, onClose, onSave }: Props)
   const [type, setType] = useState<DebtType>('信用卡');
   const [principal, setPrincipal] = useState('');
   const [rate, setRate] = useState('');
-  const [minPayment, setMinPayment] = useState('');
+  const [terms, setTerms] = useState('12');
   const [billDay, setBillDay] = useState('5');
   const [dueDay, setDueDay] = useState('10');
   const [startDate, setStartDate] = useState<string | null>(dayjs().format('YYYY-MM-DD'));
@@ -84,7 +85,7 @@ export default function DebtFormModal({ visible, data, onClose, onSave }: Props)
       setType(data?.type ?? '信用卡');
       setPrincipal(data ? String(data.principal) : '');
       setRate(data ? String(data.annualRate) : '');
-      setMinPayment(data ? String(data.minPayment) : '');
+      setTerms(data ? String(data.terms ?? 12) : '12');
       setBillDay(data ? String(data.billDay) : '5');
       setDueDay(data ? String(data.dueDay) : '10');
       setStartDate(data?.startDate || dayjs().format('YYYY-MM-DD'));
@@ -101,8 +102,8 @@ export default function DebtFormModal({ visible, data, onClose, onSave }: Props)
     if (!name.trim()) e.name = '请输入债务名称';
     const p = parseFloat(principal);
     if (!principal.trim() || isNaN(p) || p <= 0) e.principal = '剩余本金必须为正数';
-    const mp = parseFloat(minPayment);
-    if (!minPayment.trim() || isNaN(mp) || mp < 0) e.minPayment = '最低还款额不能为负';
+    const t = parseInt(terms, 10);
+    if (!terms.trim() || isNaN(t) || t < 1 || t > 360) e.terms = '分期期数需在 1-360 之间';
     const r = parseFloat(rate);
     if (!rate.trim() || isNaN(r) || r < 0 || r > 100) e.rate = '利率需在 0-100 之间';
     const b = parseInt(billDay, 10);
@@ -118,14 +119,14 @@ export default function DebtFormModal({ visible, data, onClose, onSave }: Props)
     if (!validate()) return;
     const p = parseFloat(principal);
     const r = parseFloat(rate);
-    const mp = parseFloat(minPayment);
+    const t = parseInt(terms, 10);
     onSave({
       name: name.trim(),
       type,
       originalPrincipal: data ? (data.originalPrincipal || p) : p,
       principal: Math.round(p * 100) / 100,
       annualRate: Math.round(r * 100) / 100,
-      minPayment: Math.round(mp * 100) / 100,
+      terms: t,
       billDay: parseInt(billDay, 10),
       dueDay: parseInt(dueDay, 10),
       startDate: startDate || dayjs().format('YYYY-MM-DD'),
@@ -138,6 +139,20 @@ export default function DebtFormModal({ visible, data, onClose, onSave }: Props)
     onClose();
   };
 
+  // 根据本金/年化/期数实时计算等额本息月供
+  const monthlyPreview = (() => {
+    const p = parseFloat(principal);
+    const r = parseFloat(rate);
+    const t = parseInt(terms, 10);
+    if (!p || isNaN(p) || p <= 0) return null;
+    if (isNaN(r) || r < 0) return null;
+    if (!t || isNaN(t) || t < 1 || t > 360) return null;
+    return {
+      monthly: amortMonthly(p, r, t),
+      totalInterest: amortTotalInterest(p, r, t),
+    };
+  })();
+
   const renderDayPicker = (label: string, value: string, onChange: (v: string) => void, err?: string) => (
     <View className="flex-1">
       <Label text={label} required />
@@ -148,7 +163,7 @@ export default function DebtFormModal({ visible, data, onClose, onSave }: Props)
             return (
               <TouchableOpacity key={d} onPress={() => onChange(d)}>
                 <View
-                  className={`px-3 py-2 rounded-lg mx-0.5 ${active ? 'bg-blue-600' : ''}`}
+                  className={`px-3 py-2 rounded-lg mx-0.5 ${active ? 'bg-brand' : ''}`}
                 >
                   <Text className={`text-sm ${active ? 'text-white font-semibold' : 'text-slate-600 dark:text-slate-300'}`}>{d}</Text>
                 </View>
@@ -204,7 +219,7 @@ export default function DebtFormModal({ visible, data, onClose, onSave }: Props)
                     return (
                       <Pressable key={t} onPress={() => setType(t)}>
                         <View
-                          className={`px-3 py-2 rounded-full ${active ? 'bg-blue-600' : 'bg-slate-100 dark:bg-slate-800'}`}
+                          className={`px-3 py-2 rounded-full ${active ? 'bg-brand' : 'bg-slate-100 dark:bg-slate-800'}`}
                         >
                           <Text className={`text-sm ${active ? 'text-white font-medium' : 'text-slate-600 dark:text-slate-300'}`}>{t}</Text>
                         </View>
@@ -221,9 +236,23 @@ export default function DebtFormModal({ visible, data, onClose, onSave }: Props)
                 <MoneyInput value={rate} onChange={setRate} placeholder="12.5（0-100）" />
                 {!!errors.rate && <Text className="text-red-500 text-xs mt-1">{errors.rate}</Text>}
 
-                <Label text="每期最低还款额（元）" required />
-                <MoneyInput value={minPayment} onChange={setMinPayment} placeholder="1000" />
-                {!!errors.minPayment && <Text className="text-red-500 text-xs mt-1">{errors.minPayment}</Text>}
+                <Label text="分期期数（月）" required />
+                <MoneyInput value={terms} onChange={setTerms} placeholder="12" keyboardType="number-pad" />
+                {!!errors.terms && <Text className="text-red-500 text-xs mt-1">{errors.terms}</Text>}
+
+                {monthlyPreview && (
+                  <View className="mt-3 rounded-xl bg-blue-50 dark:bg-slate-800 p-3">
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-slate-500 dark:text-slate-400 text-sm">按等额本息估算</Text>
+                      <Text className="text-slate-500 dark:text-slate-400 text-xs">
+                        总利息约 {monthlyPreview.totalInterest} 元
+                      </Text>
+                    </View>
+                    <Text className="mt-1 text-lg font-bold text-blue-700 dark:text-blue-300">
+                      月供约 {monthlyPreview.monthly} 元
+                    </Text>
+                  </View>
+                )}
 
                 <View className="flex-row gap-3">
                   {renderDayPicker('账单日', billDay, setBillDay, errors.billDay)}
@@ -282,7 +311,7 @@ export default function DebtFormModal({ visible, data, onClose, onSave }: Props)
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={submit}
-                  className="flex-1 py-3 rounded-xl bg-blue-600 items-center"
+                  className="flex-1 py-3 rounded-xl bg-brand items-center"
                 >
                   <Text className="text-white text-base font-medium">保存</Text>
                 </TouchableOpacity>

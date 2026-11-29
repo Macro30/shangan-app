@@ -138,6 +138,9 @@
 }
 
 @theme inline static {
+  /* 品牌色：上岸 · 深海蓝 + 暖金 */
+  --color-brand: #0b2545;
+  --color-gold: #c9a96e;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 

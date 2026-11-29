@@ -17,6 +17,7 @@ import { Card, Money, EmptyState, Segmented, PALETTE, chartOrder, IconBadge } fr
 import DebtFormModal from '@/components/forms/DebtFormModal';
 import { useDebts } from '@/contexts/DebtContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
+import { debtMonthly } from '@/utils/payoff';
 import { DEBT_TYPES, type Debt, type DebtType } from '@/types';
 import { fmtMoney } from '@/utils/money';
 
@@ -130,8 +131,8 @@ export default function DebtsScreen() {
 
           <View className="mt-3 flex-row gap-3">
             <View className="flex-1 rounded-xl bg-slate-50 dark:bg-slate-800 p-2.5">
-              <Text className="text-slate-400 dark:text-slate-500 text-xs">每期最低</Text>
-              <Money value={item.minPayment} className="text-slate-800 dark:text-slate-100 text-sm mt-0.5 font-medium" />
+              <Text className="text-slate-400 dark:text-slate-500 text-xs">月供</Text>
+              <Money value={debtMonthly(item)} className="text-slate-800 dark:text-slate-100 text-sm mt-0.5 font-medium" />
             </View>
             <View className="flex-1 rounded-xl bg-slate-50 dark:bg-slate-800 p-2.5">
               <Text className="text-slate-400 dark:text-slate-500 text-xs">还款进度</Text>
@@ -184,7 +185,7 @@ export default function DebtsScreen() {
           <Text className="text-slate-900 dark:text-white text-2xl font-bold">债务</Text>
           <TouchableOpacity
             onPress={openAdd}
-            className="h-11 px-4 rounded-2xl flex-row items-center bg-blue-600"
+            className="h-11 px-4 rounded-2xl flex-row items-center bg-brand"
           >
             <FontAwesome6 name="plus" size={14} color="#fff" />
             <Text className="text-white font-semibold ml-2">新增债务</Text>
@@ -223,7 +224,7 @@ export default function DebtsScreen() {
               const active = filterType === t;
               return (
                 <Pressable key={t} onPress={() => setFilterType(t)}>
-                  <View className={`px-3 py-1.5 rounded-full ${active ? 'bg-blue-600' : 'bg-white dark:bg-slate-700'}`}>
+                  <View className={`px-3 py-1.5 rounded-full ${active ? 'bg-brand' : 'bg-white dark:bg-slate-700'}`}>
                     <Text className={`text-sm ${active ? 'text-white font-medium' : 'text-slate-600 dark:text-slate-300'}`}>{t}</Text>
                   </View>
                 </Pressable>
@@ -239,7 +240,7 @@ export default function DebtsScreen() {
           title="还没有债务"
           hint={filterType !== '全部' ? '当前类型下没有债务，试试其他筛选' : '点击右上角「新增债务」开始记录你的第一笔负债'}
           action={
-            <TouchableOpacity onPress={openAdd} className="mt-4 px-5 py-3 rounded-2xl bg-blue-600">
+            <TouchableOpacity onPress={openAdd} className="mt-4 px-5 py-3 rounded-2xl bg-brand">
               <Text className="text-white font-medium">+ 新增债务</Text>
             </TouchableOpacity>
           }

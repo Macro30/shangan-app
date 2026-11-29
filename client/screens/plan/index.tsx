@@ -13,7 +13,7 @@ import { Screen } from '@/components/Screen';
 import { Card, Money, EmptyState, Segmented, PALETTE, chartOrder } from '@/components/ui';
 import { useDebts } from '@/contexts/DebtContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
-import { simulatePayoff } from '@/utils/payoff';
+import { simulatePayoff, debtMonthly } from '@/utils/payoff';
 import { fmtMoney } from '@/utils/money';
 import type { Strategy } from '@/types';
 
@@ -92,6 +92,12 @@ export default function PlanScreen() {
               ? '雪球法：优先清偿余额最小的债务，获得"还清一笔"的正反馈。'
               : '雪崩法：优先偿还利率最高的债务，总利息支出更少。'}
           </Text>
+          {activeDebts.length > 0 && (
+            <Text className="text-slate-400 dark:text-slate-500 text-xs mt-1.5">
+              全部债务固定月供合计{' '}
+              <Text className="font-mono text-slate-600 dark:text-slate-300">¥{fmtMoney(activeDebts.reduce((s, d) => s + debtMonthly(d), 0))}</Text>
+            </Text>
+          )}
 
           {/* 月度预算 */}
           <View className="mt-3 flex-row items-center rounded-xl bg-slate-50 dark:bg-slate-800 p-3">
@@ -122,8 +128,8 @@ export default function PlanScreen() {
                 <Card className="flex-1" style={{ padding: 16, backgroundColor: '#FEF2F2' }}>
                   <Text className="text-red-500 text-sm font-semibold">预算不足，无法结清</Text>
                   <Text className="text-red-400 text-xs mt-1 leading-4">
-                    每月预算需至少覆盖所有债务的最低还款额合计{' '}
-                    <Text className="font-mono">¥{fmtMoney(activeDebts.reduce((s, d) => s + d.minPayment, 0))}</Text>
+                    每月预算需至少覆盖所有债务的固定月供合计{' '}
+                    <Text className="font-mono">¥{fmtMoney(activeDebts.reduce((s, d) => s + debtMonthly(d), 0))}</Text>
                   </Text>
                 </Card>
               ) : (

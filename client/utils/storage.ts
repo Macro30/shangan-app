@@ -31,9 +31,24 @@ async function write<T>(key: string, value: T): Promise<void> {
 }
 
 export const storage = {
-  loadDebts: () => read<Debt[]>(KEYS.debts, []),
+  loadDebts: async () => {
+    const list = await read<Debt[]>(KEYS.debts, []);
+    // 迁移：旧数据无分期期数，默认补 12 期
+    return list.map((d) => ({
+      ...d,
+      terms:
+        typeof (d as unknown as { terms?: number }).terms === 'number' &&
+        (d as unknown as { terms?: number }).terms! > 0
+          ? (d as unknown as { terms?: number }).terms!
+          : 12,
+    }));
+  },
   saveDebts: (d: Debt[]) => write(KEYS.debts, d),
-  loadPayments: () => read<Payment[]>(KEYS.payments, []),
+  loadPayments: async () => {
+    const list = await read<Payment[]>(KEYS.payments, []);
+    // 迁移：旧记录没有利息拆分，视为全部计入本金
+    return list.map((p) => ({ ...p, interest: p.interest ?? 0 }));
+  },
   savePayments: (p: Payment[]) => write(KEYS.payments, p),
   loadSettings: () => read<AppSettings>(KEYS.settings, DEFAULT_SETTINGS),
   saveSettings: (s: AppSettings) => write(KEYS.settings, s),

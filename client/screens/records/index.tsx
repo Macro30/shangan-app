@@ -125,7 +125,7 @@ export default function RecordsScreen() {
           <Text className="text-slate-900 dark:text-white text-2xl font-bold">还款记录</Text>
           <TouchableOpacity
             onPress={() => { setEditing(null); setModalVisible(true); }}
-            className="h-11 px-4 rounded-2xl flex-row items-center bg-blue-600"
+            className="h-11 px-4 rounded-2xl flex-row items-center bg-brand"
           >
             <FontAwesome6 name="plus" size={14} color="#fff" />
             <Text className="text-white font-semibold ml-2">记一笔</Text>
@@ -150,7 +150,7 @@ export default function RecordsScreen() {
             <View className="flex-row flex-wrap gap-2">
               {activeDebts.map((d) => (
                 <TouchableOpacity key={d.id} onPress={() => setFilterDebtId(filterDebtId === d.id ? null : d.id)}>
-                  <View className={`px-3 py-1.5 rounded-full ${filterDebtId === d.id ? 'bg-blue-600' : 'bg-slate-100 dark:bg-slate-800'}`}>
+                  <View className={`px-3 py-1.5 rounded-full ${filterDebtId === d.id ? 'bg-brand' : 'bg-slate-100 dark:bg-slate-800'}`}>
                     <Text className={`text-xs ${filterDebtId === d.id ? 'text-white' : 'text-slate-600 dark:text-slate-300'}`}>{d.name}</Text>
                   </View>
                 </TouchableOpacity>
@@ -167,7 +167,7 @@ export default function RecordsScreen() {
           hint="每记一笔还款，对应债务的剩余本金会自动减少"
           action={
             activeDebts.length > 0 ? (
-              <TouchableOpacity onPress={() => { setEditing(null); setModalVisible(true); }} className="mt-4 px-5 py-3 rounded-2xl bg-blue-600">
+              <TouchableOpacity onPress={() => { setEditing(null); setModalVisible(true); }} className="mt-4 px-5 py-3 rounded-2xl bg-brand">
                 <Text className="text-white font-medium">+ 记录第一笔还款</Text>
               </TouchableOpacity>
             ) : undefined

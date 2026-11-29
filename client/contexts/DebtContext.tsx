@@ -14,6 +14,7 @@ import {
 } from '@/utils/storage';
 import { r2 } from '@/utils/money';
 import { scheduleAllReminders } from '@/utils/notifications';
+import { splitPaymentInterest } from '@/utils/payoff';
 
 interface DebtContextType {
   debts: Debt[];
@@ -107,14 +108,35 @@ export const DebtProvider: React.FC<{ children: React.ReactNode }> = ({ children
     persistPayments(payments.filter((p) => p.debtId !== id));
   };
 
+  /** 该债务在指定日期之前最近一次还款日期（用于利息拆分） */
+  const previousPaymentDate = (debtId: string, beforeDate: string): string | null => {
+    let last: string | null = null;
+    for (const p of payments) {
+      if (p.debtId === debtId && p.date < beforeDate && (!last || p.date > last)) {
+        last = p.date;
+      }
+    }
+    return last;
+  };
+
   const addPayment: DebtContextType['addPayment'] = (p) => {
-    const rec: Payment = { ...p, id: Crypto.randomUUID(), createdAt: new Date().toISOString() };
+    const debt = debts.find((d) => d.id === p.debtId);
+    const principal = debt?.principal ?? 0;
+    const annualRate = debt?.annualRate ?? 0;
+    const lastPayDate = previousPaymentDate(p.debtId, p.date) ?? debt?.startDate ?? p.date;
+    const split = splitPaymentInterest(principal, annualRate, p.amount, lastPayDate, p.date);
+    const rec: Payment = {
+      ...p,
+      interest: split.interest,
+      id: Crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+    };
     persistPayments([...payments, rec]);
-    // 扣减对应债务剩余本金
+    // 扣减对应债务剩余本金（仅本金部分）
     persistDebts(
       debts.map((d) =>
         d.id === p.debtId
-          ? { ...d, principal: r2(Math.max(0, d.principal - p.amount)) }
+          ? { ...d, principal: r2(Math.max(0, d.principal - split.principal)) }
           : d
       )
     );
@@ -122,29 +144,43 @@ export const DebtProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updatePayment: DebtContextType['updatePayment'] = (rec) => {
     const old = payments.find((x) => x.id === rec.id);
-    persistPayments(payments.map((x) => (x.id === rec.id ? rec : x)));
-    if (old) {
-      const diff = old.amount - rec.amount; // >0 表示减少还款，需补回本金
-      if (diff !== 0) {
-        persistDebts(
-          debts.map((d) =>
-            d.id === rec.debtId
-              ? { ...d, principal: r2(Math.max(0, d.principal + diff)) }
-              : d
-          )
-        );
-      }
+    if (!old) {
+      persistPayments(payments.map((x) => (x.id === rec.id ? rec : x)));
+      return;
     }
+    const debt = debts.find((d) => d.id === rec.debtId);
+    const oldPrincipalBack = r2(old.amount - (old.interest ?? 0));
+    // 先退回旧记录的本金部分，再按新记录重新拆分
+    const basePrincipal = r2((debt?.principal ?? 0) + oldPrincipalBack);
+    const lastPayDate = previousPaymentDate(rec.debtId, rec.date) ?? debt?.startDate ?? rec.date;
+    const split = splitPaymentInterest(
+      basePrincipal,
+      debt?.annualRate ?? 0,
+      rec.amount,
+      lastPayDate,
+      rec.date
+    );
+    const next: Payment = { ...rec, interest: split.interest };
+    persistPayments(payments.map((x) => (x.id === rec.id ? next : x)));
+    const newPrincipal = r2(
+      basePrincipal - split.principal
+    );
+    persistDebts(
+      debts.map((d) =>
+        d.id === rec.debtId ? { ...d, principal: Math.max(0, newPrincipal) } : d
+      )
+    );
   };
 
   const deletePayment: DebtContextType['deletePayment'] = (id) => {
     const rec = payments.find((x) => x.id === id);
     persistPayments(payments.filter((x) => x.id !== id));
     if (rec) {
+      const back = r2(rec.amount - (rec.interest ?? 0));
       persistDebts(
         debts.map((d) =>
           d.id === rec.debtId
-            ? { ...d, principal: r2(d.principal + rec.amount) }
+            ? { ...d, principal: r2(d.principal + back) }
             : d
         )
       );

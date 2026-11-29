@@ -15,6 +15,7 @@ import dayjs from 'dayjs';
 import Toast from 'react-native-toast-message';
 import { SmartDateInput } from '@/components/SmartDateInput';
 import { useDebts } from '@/contexts/DebtContext';
+import { splitPaymentInterest } from '@/utils/payoff';
 import type { Debt, Payment } from '@/types';
 
 interface Props {
@@ -25,7 +26,7 @@ interface Props {
 }
 
 export default function PaymentFormModal({ visible, data, onClose, onSave }: Props) {
-  const { debts } = useDebts();
+  const { debts, payments } = useDebts();
   const activeDebts = debts.filter((d) => d.principal > 0.009);
   const [debtId, setDebtId] = useState<string>('');
   const [amount, setAmount] = useState('');
@@ -44,6 +45,22 @@ export default function PaymentFormModal({ visible, data, onClose, onSave }: Pro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, data]);
 
+  const target = debts.find((d) => d.id === debtId);
+
+  // 按应计利息拆分本息（仅用于表单预览，实际以保存时计算为准）
+  let splitPreview: { interest: number; principal: number } | null = null;
+  if (target && amount && date) {
+    const a = parseFloat(amount);
+    if (!isNaN(a) && a > 0 && dayjs(date).isValid()) {
+      let last: string | null = null;
+      for (const p of payments) {
+        if (p.debtId === target.id && p.date < date && (!last || p.date > last)) last = p.date;
+      }
+      const lastPayDate = last ?? target.startDate ?? date;
+      splitPreview = splitPaymentInterest(target.principal, target.annualRate, a, lastPayDate, date);
+    }
+  }
+
   const submit = () => {
     const e: Record<string, string> = {};
     if (!debtId) e.debtId = '请选择债务';
@@ -52,7 +69,6 @@ export default function PaymentFormModal({ visible, data, onClose, onSave }: Pro
     if (!date || !dayjs(date).isValid()) e.date = '请选择日期';
     setErrors(e);
     if (Object.keys(e).length) return;
-    const target = debts.find((d) => d.id === debtId);
     if (!target) {
       Toast.show({ type: 'error', text1: '债务不存在' });
       return;
@@ -98,7 +114,7 @@ export default function PaymentFormModal({ visible, data, onClose, onSave }: Pro
                   const active = debtId === d.id;
                   return (
                     <TouchableOpacity key={d.id} onPress={() => setDebtId(d.id)} className="mr-2">
-                      <View className={`px-3 py-2 rounded-full ${active ? 'bg-blue-600' : 'bg-slate-100 dark:bg-slate-800'}`}>
+                      <View className={`px-3 py-2 rounded-full ${active ? 'bg-brand' : 'bg-slate-100 dark:bg-slate-800'}`}>
                         <Text className={`text-sm ${active ? 'text-white font-medium' : 'text-slate-600 dark:text-slate-300'}`}>{d.name}</Text>
                       </View>
                     </TouchableOpacity>
@@ -118,6 +134,16 @@ export default function PaymentFormModal({ visible, data, onClose, onSave }: Pro
                 className="bg-slate-100 dark:bg-slate-800 rounded-xl px-4 py-3 text-slate-900 dark:text-white text-base font-mono"
               />
               {!!errors.amount && <Text className="text-red-500 text-xs mt-1">{errors.amount}</Text>}
+
+              {splitPreview && (
+                <View className="mt-2 rounded-xl bg-blue-50 dark:bg-slate-800 p-3">
+                  <Text className="text-slate-500 dark:text-slate-400 text-xs">本息拆分估算</Text>
+                  <View className="flex-row justify-between mt-1">
+                    <Text className="text-slate-600 dark:text-slate-300 text-sm">利息 <Text className="font-mono">¥{splitPreview.interest.toFixed(2)}</Text></Text>
+                    <Text className="text-slate-600 dark:text-slate-300 text-sm">本金 <Text className="font-mono">¥{splitPreview.principal.toFixed(2)}</Text></Text>
+                  </View>
+                </View>
+              )}
 
               <Text className="text-slate-600 dark:text-slate-300 text-sm mb-1.5 mt-3">还款日期</Text>
               <SmartDateInput
@@ -140,7 +166,7 @@ export default function PaymentFormModal({ visible, data, onClose, onSave }: Pro
                 <TouchableOpacity onPress={onClose} className="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 items-center">
                   <Text className="text-slate-600 dark:text-slate-300 text-base font-medium">取消</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={submit} className="flex-1 py-3 rounded-xl bg-blue-600 items-center">
+                <TouchableOpacity onPress={submit} className="flex-1 py-3 rounded-xl bg-brand items-center">
                   <Text className="text-white text-base font-medium">保存</Text>
                 </TouchableOpacity>
               </View>

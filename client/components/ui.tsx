@@ -10,24 +10,25 @@ import {
 import { FontAwesome6 } from '@expo/vector-icons';
 import { fmtMoney, MONO_FONT } from '@/utils/money';
 
-/** 主题色（配合 tailwind 明暗自适应） */
+/** 主题色（配合 tailwind 明暗自适应）品牌：深海蓝 #0B2545 + 暖金 #C9A96E */
 export const PALETTE = {
-  primary: '#0F172A',
-  accent: '#2563EB',
+  primary: '#0B2545',
+  accent: '#C9A96E',
   success: '#16A34A',
   warning: '#F59E0B',
   danger: '#EF4444',
   info: '#0EA5E9',
+  gold: '#C9A96E',
 };
 
 const chartOrder = [
-  '#2563EB',
-  '#F59E0B',
+  '#0B2545',
+  '#C9A96E',
+  '#33658A',
+  '#E2C992',
   '#16A34A',
   '#EF4444',
   '#8B5CF6',
-  '#0EA5E9',
-  '#EC4899',
 ];
 
 export { chartOrder };

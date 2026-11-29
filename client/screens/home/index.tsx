@@ -23,7 +23,7 @@ import {
 import { DonutChart, Legend, BalanceLineChart, BarChart } from '@/components/Charts';
 import { useDebts } from '@/contexts/DebtContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
-import { simulatePayoff, simulateSingleDebt, monthsElapsed } from '@/utils/payoff';
+import { simulatePayoff, debtMonthly } from '@/utils/payoff';
 import { r2, fmtMoney } from '@/utils/money';
 
 const DEBT_TYPE_ICON: Record<string, string> = {
@@ -53,25 +53,19 @@ export default function HomeScreen() {
   // 关键指标
   const totalDebt = r2(debts.reduce((s, d) => s + d.principal, 0));
   const monthDue = r2(
-    debts.filter((d) => d.principal > 0.009).reduce((s, d) => s + d.minPayment, 0)
+    debts.filter((d) => d.principal > 0.009).reduce((s, d) => s + debtMonthly(d), 0)
   );
   const monthPaid = r2(
     payments
       .filter((p) => dayjs(p.date).format('YYYY-MM') === monthKey)
       .reduce((s, p) => s + p.amount, 0)
   );
-  // 累计利息（估算）：按各债务独立以最低还款模拟，取开始至今的利息
-  let paidInterestAcc = 0;
-  for (const d of debts) {
-    const sim = simulateSingleDebt(d.originalPrincipal, d.annualRate, d.minPayment);
-    const elapsed = monthsElapsed(d.startDate, today.toDate());
-    const arr = sim.paidInterestUpToMonths;
-    for (let i = 0; i < Math.min(elapsed, arr.length); i++) paidInterestAcc += arr[i];
-  }
+  // 累计已付利息：只统计已实际归还的利息部分（此前有“未还也算利息”的 bug）
+  const paidInterestAcc = r2(payments.reduce((s, p) => s + (p.interest ?? 0), 0));
   const metrics = { totalDebt, monthDue, monthPaid, paidInterest: r2(paidInterestAcc) };
 
-  // 余额曲线（向前看坡向）
-  const minSum = debts.filter((d) => d.principal > 0.009).reduce((s, d) => s + d.minPayment, 0);
+  // 余额曲线（按月供最低值推算）
+  const minSum = debts.filter((d) => d.principal > 0.009).reduce((s, d) => s + debtMonthly(d), 0);
   const budget = settings.monthlyBudget > 0 ? settings.monthlyBudget : (minSum > 0 ? minSum : 0);
   const simRes = simulatePayoff(debts, budget, settings.strategy);
   const balances: number[] = [];
@@ -104,7 +98,7 @@ export default function HomeScreen() {
   const compose = useMemo(() => {
     const due = debts
       .filter((d) => d.principal > 0.009)
-      .map((d) => ({ label: d.name, value: r2(d.minPayment) }));
+      .map((d) => ({ label: d.name, value: r2(debtMonthly(d)) }));
     return due;
   }, [debts]);
 
@@ -141,7 +135,7 @@ export default function HomeScreen() {
           <View className="flex-row items-center justify-between">
             <View>
               <View className="flex-row items-center gap-2">
-                <FontAwesome6 name="anchor" size={15} color="#BFDBFE" />
+                <FontAwesome6 name="anchor" size={15} color="#C9A96E" />
                 <Text className="text-blue-100 text-sm font-semibold tracking-wide">上岸</Text>
               </View>
               <Text className="text-slate-300 text-xs mt-2">总负债（剩余本金）</Text>
@@ -229,7 +223,7 @@ export default function HomeScreen() {
 
           <Card>
             <Text className="text-slate-900 dark:text-white text-base font-semibold mb-1">本月还款构成</Text>
-            <Text className="text-slate-400 dark:text-slate-500 text-xs mb-3">各笔债务的每月最低还款额</Text>
+            <Text className="text-slate-400 dark:text-slate-500 text-xs mb-3">各笔债务按等额本息的每月月供</Text>
             {compose.length === 0 ? (
               <EmptyState icon="chart-column" title="暂无应还债务" />
             ) : (
@@ -261,7 +255,7 @@ export default function HomeScreen() {
                 const paid = payments
                   .filter((p) => p.debtId === d.id && dayjs(p.date).format('YYYY-MM') === monthKey)
                   .reduce((s, p) => s + p.amount, 0);
-                const due = Math.max(0, r2(d.minPayment - paid));
+                const due = Math.max(0, r2(debtMonthly(d) - paid));
                 const daysToDue = d.dueDay - today.date();
                 return (
                   <TouchableOpacity
