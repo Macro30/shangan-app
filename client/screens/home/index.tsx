@@ -23,7 +23,7 @@ import {
 import { DonutChart, Legend, BalanceLineChart, BarChart } from '@/components/Charts';
 import { useDebts } from '@/contexts/DebtContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
-import { simulatePayoff, debtMonthly } from '@/utils/payoff';
+import { simulatePayoff, debtMonthly, monthlyRateOf } from '@/utils/payoff';
 import { debtOverdue } from '@/utils/overdue';
 import { r2, fmtMoney } from '@/utils/money';
 
@@ -259,17 +259,19 @@ export default function HomeScreen() {
           ) : (
             <View className="gap-2">
               {dueList.map(({ debt: d, od }, i) => {
+                // 本月该笔待还：月供（等额本息）拆成本金/利息
+                const monthly = debtMonthly(d);
                 const paid = payments
                   .filter((p) => p.debtId === d.id && dayjs(p.date).format('YYYY-MM') === monthKey)
                   .reduce((s, p) => s + p.amount, 0);
-                const due = Math.max(0, r2(debtMonthly(d) - paid));
+                const cleared = paid >= monthly - 0.009;
+                const remain = Math.max(0, r2(monthly - paid));
+                const interest = r2(d.principal * monthlyRateOf(d.annualRate));
+                const principalPart = r2(remain >= interest ? remain - interest : 0);
+                const interestPart = r2(remain - principalPart);
                 const isOver = od?.overdue;
-                const daysToDue = isOver ? -1 : d.dueDay - today.date();
                 return (
-                  <TouchableOpacity
-                    key={d.id}
-                    onPress={() => router.navigate('/debt-detail', { id: d.id })}
-                  >
+                  <TouchableOpacity key={d.id} onPress={() => router.navigate('/debt-detail', { id: d.id })}>
                     <Card className="flex-row items-center" style={{ padding: 14 }}>
                       <IconBadge icon={DEBT_TYPE_ICON[d.type] || 'circle-dollar'} color={chartOrder[i % chartOrder.length]} size={40} />
                       <View className="flex-1 ml-3">
@@ -278,22 +280,28 @@ export default function HomeScreen() {
                           {d.type} · 还款日 {d.dueDay} 日
                         </Text>
                         {isOver && (
-                          <Text className="text-red-500 dark:text-red-400 text-xs font-semibold mt-1">
-                            已逾期 {od?.days} 天
-                          </Text>
+                          <Text className="text-red-500 dark:text-red-400 text-xs font-semibold mt-1">已逾期 {od?.days} 天</Text>
                         )}
                       </View>
                       <View className="items-end">
-                        <Text className="text-slate-900 dark:text-white font-mono text-sm">¥{fmtMoney(d.principal)}</Text>
-                        <View className="mt-1 flex-row items-center">
-                          {isOver ? (
-                            <Text className="text-red-500 font-mono text-xs font-bold">请尽快还款</Text>
-                          ) : (
-                            <Text className={`text-xs font-mono ${daysToDue <= 3 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}>
-                              还差 ¥{fmtMoney(due)}
+                        {cleared ? (
+                          <>
+                            <Text className="text-emerald-600 dark:text-emerald-400 text-sm font-bold">✓ 已还清</Text>
+                            <Text className="text-slate-400 dark:text-slate-500 text-xs mt-0.5">本月已还 ¥{fmtMoney(paid)}</Text>
+                          </>
+                        ) : isOver ? (
+                          <>
+                            <Text className="text-red-500 font-mono text-sm font-bold">待还 ¥{fmtMoney(remain)}</Text>
+                            <Text className="text-red-500 font-mono text-xs mt-0.5">请尽快还款</Text>
+                          </>
+                        ) : (
+                          <>
+                            <Text className="text-slate-900 dark:text-white font-mono text-sm font-semibold">待还 ¥{fmtMoney(remain)}</Text>
+                            <Text className="text-slate-500 dark:text-slate-400 font-mono text-xs mt-0.5">
+                              本金 ¥{fmtMoney(principalPart)} · 利息 ¥{fmtMoney(interestPart)}
                             </Text>
-                          )}
-                        </View>
+                          </>
+                        )}
                       </View>
                     </Card>
                   </TouchableOpacity>
