@@ -10,6 +10,7 @@ import dayjs from 'dayjs';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome6 } from '@expo/vector-icons';
+import Toast from 'react-native-toast-message';
 import { Screen } from '@/components/Screen';
 import {
   Card,
@@ -21,11 +22,13 @@ import {
   chartOrder,
 } from '@/components/ui';
 import { DonutChart, Legend, BalanceLineChart, BarChart } from '@/components/Charts';
+import PaymentFormModal from '@/components/forms/PaymentFormModal';
 import { useDebts } from '@/contexts/DebtContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { simulatePayoff, debtMonthly, monthlyRateOf } from '@/utils/payoff';
 import { debtOverdue } from '@/utils/overdue';
 import { r2, fmtMoney } from '@/utils/money';
+import type { Debt } from '@/types';
 
 const DEBT_TYPE_ICON: Record<string, string> = {
   信用卡: 'credit-card',
@@ -40,8 +43,15 @@ const DEBT_TYPE_ICON: Record<string, string> = {
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useSafeRouter();
-  const { debts, payments, settings } = useDebts();
+  const { debts, payments, settings, addPayment } = useDebts();
   const [refreshing, setRefreshing] = useState(false);
+  const [payVisible, setPayVisible] = useState(false);
+  const [payDebt, setPayDebt] = useState<Debt | null>(null);
+
+  const handlePayNow = (d: Debt) => {
+    setPayDebt(d);
+    setPayVisible(true);
+  };
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -173,21 +183,32 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* 指标卡 */}
-        <View className="px-5 mt-4 flex-row flex-wrap gap-3">
-          {[
-            { label: '债务笔数', value: `${debts.filter((d) => d.principal > 0.009).length} 笔`, icon: 'layer-group', color: PALETTE.accent },
-            { label: '累计已还利息', value: `¥${fmtMoney(metrics.paidInterest)}`, icon: 'percent', color: PALETTE.danger },
-            { label: '策略', value: settings.strategy === 'snowball' ? '雪球法' : '雪崩法', icon: 'arrows-down-to-line', color: PALETTE.success },
-          ].map((m, i) => (
-            <Card key={i} className="flex-1 min-w-[46%]" style={{ padding: 14 }}>
-              <IconBadge icon={m.icon} color={m.color} size={36} />
-              <Text className="text-slate-400 dark:text-slate-400 text-xs mt-2">{m.label}</Text>
-              <Text className="text-slate-900 dark:text-white text-base font-semibold mt-1" style={{ fontFamily: 'Menlo' }}>
-                {m.value}
-              </Text>
-            </Card>
-          ))}
+        {/* 合并卡：债务笔数 | 策略 */}
+        <View className="px-5 mt-4 flex-row gap-3">
+          <Card className="flex-1" style={{ padding: 14 }}>
+            <View className="flex-row items-center">
+              <View className="flex-1 items-center">
+                <Text className="text-slate-400 dark:text-slate-400 text-xs">债务笔数</Text>
+                <Text className="text-slate-900 dark:text-white text-lg font-bold mt-1" style={{ fontFamily: 'Menlo' }}>
+                  {debts.filter((d) => d.principal > 0.009).length} 笔
+                </Text>
+              </View>
+              <View style={{ width: 1, height: 42, backgroundColor: 'rgba(100,116,139,0.25)' }} />
+              <TouchableOpacity className="flex-1 items-center" onPress={() => router.navigate('/plan')} activeOpacity={0.7}>
+                <Text className="text-slate-400 dark:text-slate-400 text-xs">策略</Text>
+                <Text className="text-slate-900 dark:text-white text-lg font-bold mt-1" style={{ fontFamily: 'Menlo' }}>
+                  {settings.strategy === 'snowball' ? '雪球法' : '雪崩法'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </Card>
+          <Card className="flex-1" style={{ padding: 14 }}>
+            <IconBadge icon="percent" color={PALETTE.danger} size={36} />
+            <Text className="text-slate-400 dark:text-slate-400 text-xs mt-2">累计已还利息</Text>
+            <Text className="text-slate-900 dark:text-white text-base font-semibold mt-1" style={{ fontFamily: 'Menlo' }}>
+              ¥{fmtMoney(metrics.paidInterest)}
+            </Text>
+          </Card>
         </View>
 
         {/* 余额下降曲线 */}
@@ -271,7 +292,7 @@ export default function HomeScreen() {
                 const interestPart = r2(remain - principalPart);
                 const isOver = od?.overdue;
                 return (
-                  <TouchableOpacity key={d.id} onPress={() => router.navigate('/debt-detail', { id: d.id })}>
+                  <TouchableOpacity key={d.id} onPress={() => router.navigate('/debt-detail', { id: d.id })} activeOpacity={0.7}>
                     <Card className="flex-row items-center" style={{ padding: 14 }}>
                       <IconBadge icon={DEBT_TYPE_ICON[d.type] || 'circle-dollar'} color={chartOrder[i % chartOrder.length]} size={40} />
                       <View className="flex-1 ml-3">
@@ -283,23 +304,38 @@ export default function HomeScreen() {
                           <Text className="text-red-500 dark:text-red-400 text-xs font-semibold mt-1">已逾期 {od?.days} 天</Text>
                         )}
                       </View>
-                      <View className="items-end">
+                      <View className="items-end ml-2">
                         {cleared ? (
                           <>
                             <Text className="text-emerald-600 dark:text-emerald-400 text-sm font-bold">✓ 已还清</Text>
                             <Text className="text-slate-400 dark:text-slate-500 text-xs mt-0.5">本月已还 ¥{fmtMoney(paid)}</Text>
                           </>
-                        ) : isOver ? (
-                          <>
-                            <Text className="text-red-500 font-mono text-sm font-bold">待还 ¥{fmtMoney(remain)}</Text>
-                            <Text className="text-red-500 font-mono text-xs mt-0.5">请尽快还款</Text>
-                          </>
                         ) : (
                           <>
-                            <Text className="text-slate-900 dark:text-white font-mono text-sm font-semibold">待还 ¥{fmtMoney(remain)}</Text>
-                            <Text className="text-slate-500 dark:text-slate-400 font-mono text-xs mt-0.5">
-                              本金 ¥{fmtMoney(principalPart)} · 利息 ¥{fmtMoney(interestPart)}
-                            </Text>
+                            {isOver ? (
+                              <>
+                                <Text className="text-red-500 font-mono text-sm font-bold">待还 ¥{fmtMoney(remain)}</Text>
+                                <Text className="text-red-500 font-mono text-xs mt-0.5">请尽快还款</Text>
+                              </>
+                            ) : (
+                              <>
+                                <Text className="text-slate-900 dark:text-white font-mono text-sm font-semibold">待还 ¥{fmtMoney(remain)}</Text>
+                                <Text className="text-slate-500 dark:text-slate-400 font-mono text-xs mt-0.5">
+                                  本金 ¥{fmtMoney(principalPart)} · 利息 ¥{fmtMoney(interestPart)}
+                                </Text>
+                              </>
+                            )}
+                            <TouchableOpacity
+                              onPress={(e) => {
+                                e.stopPropagation();
+                                handlePayNow(d);
+                              }}
+                              className="mt-1.5 px-3 py-1 rounded-lg"
+                              style={{ backgroundColor: PALETTE.accent }}
+                              activeOpacity={0.8}
+                            >
+                              <Text className="text-white text-xs font-semibold">立即还款</Text>
+                            </TouchableOpacity>
                           </>
                         )}
                       </View>
@@ -311,6 +347,17 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
+      <PaymentFormModal
+        visible={payVisible}
+        data={null}
+        initDebtId={payDebt?.id}
+        onClose={() => setPayVisible(false)}
+        onSave={(p) => {
+          addPayment(p);
+          setPayVisible(false);
+          Toast.show({ type: 'success', text1: '还款已记录', text2: `已同步到本月待还与还款记录` });
+        }}
+      />
     </Screen>
   );
 }

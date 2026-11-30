@@ -21,11 +21,12 @@ import type { Debt, Payment } from '@/types';
 interface Props {
   visible: boolean;
   data: Payment | null;
+  initDebtId?: string;
   onClose: () => void;
   onSave: (p: Omit<Payment, 'id' | 'createdAt'>) => void;
 }
 
-export default function PaymentFormModal({ visible, data, onClose, onSave }: Props) {
+export default function PaymentFormModal({ visible, data, onClose, onSave, initDebtId }: Props) {
   const { debts, payments } = useDebts();
   const activeDebts = debts.filter((d) => d.principal > 0.009);
   const [debtId, setDebtId] = useState<string>('');
@@ -36,7 +37,7 @@ export default function PaymentFormModal({ visible, data, onClose, onSave }: Pro
 
   useEffect(() => {
     if (visible) {
-      setDebtId(data?.debtId ?? activeDebts[0]?.id ?? '');
+      setDebtId(data?.debtId ?? initDebtId ?? activeDebts[0]?.id ?? '');
       setAmount(data ? String(data.amount) : '');
       setDate(data?.date || dayjs().format('YYYY-MM-DD'));
       setNote(data?.note ?? '');
