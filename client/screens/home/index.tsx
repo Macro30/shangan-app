@@ -298,7 +298,7 @@ export default function HomeScreen() {
                       <View className="flex-1 ml-3">
                         <Text className="text-slate-900 dark:text-white text-base font-semibold">{d.name}</Text>
                         <Text className="text-slate-400 dark:text-slate-500 text-xs mt-0.5">
-                          {d.type} · 还款日 {d.dueDay} 日
+                         还款日 {d.dueDay} 日
                         </Text>
                         {isOver && (
                           <Text className="text-red-500 dark:text-red-400 text-xs font-semibold mt-1">已逾期 {od?.days} 天</Text>
