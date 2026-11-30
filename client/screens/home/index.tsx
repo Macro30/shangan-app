@@ -142,7 +142,7 @@ export default function HomeScreen() {
           <View className="flex-row items-center justify-between">
             <View>
               <View className="flex-row items-center gap-2">
-                <FontAwesome6 name="anchor" size={15} color="#C9A96E" />
+                <FontAwesome6 name="anchor" size={15} color="#0EA5E9" />
                 <Text className="text-blue-100 text-sm font-semibold tracking-wide">上岸</Text>
               </View>
               <Text className="text-slate-300 text-xs mt-2">总负债（剩余本金）</Text>

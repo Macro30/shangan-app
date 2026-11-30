@@ -18,7 +18,7 @@ export default function TabLayout() {
     tabBarStyle = { ...tabBarStyle, height: 'auto', paddingTop: 4 };
   }
 
-  const ACTIVE = '#0B2545';
+  const ACTIVE = '#0EA5E9';
   const INACTIVE = '#94A3B8';
 
   return (

@@ -138,9 +138,9 @@
 }
 
 @theme inline static {
-  /* 品牌色：上岸 · 深海蓝 + 暖金 */
-  --color-brand: #0b2545;
-  --color-gold: #c9a96e;
+  /* 品牌色：上岸 · 商务深海蓝 + 科技亮蓝 */
+  --color-brand: #0f2a43;
+  --color-gold: #0ea5e9;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
