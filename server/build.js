@@ -1,4 +1,3 @@
-import * as esbuild from 'esbuild';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);

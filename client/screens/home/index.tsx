@@ -138,7 +138,7 @@ export default function HomeScreen() {
   );
 
   return (
-    <Screen safeAreaEdges={['left', 'right', 'bottom']}>
+    <Screen safeAreaEdges={['left', 'right', 'bottom']} >
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
@@ -149,7 +149,7 @@ export default function HomeScreen() {
           className="px-5 pt-2 pb-6"
           style={{ backgroundColor: PALETTE.primary, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }}
         >
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center justify-between" style={{paddingTop:10}}>
             <View>
               <View className="flex-row items-center gap-2">
                 <FontAwesome6 name="anchor" size={15} color="#0EA5E9" />
