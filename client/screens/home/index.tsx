@@ -4,6 +4,7 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
+  Image,
   RefreshControl,
 } from 'react-native';
 import dayjs from 'dayjs';
@@ -152,9 +153,15 @@ export default function HomeScreen() {
           <View className="flex-row items-center justify-between" style={{paddingTop:10}}>
             <View>
               <View className="flex-row items-center gap-2">
-                <FontAwesome6 name="anchor" size={15} color="#0EA5E9" />
-                <Text className="text-blue-100 text-sm font-semibold tracking-wide">上岸</Text>
+                <Image
+                  source={require('@/assets/images/icon.png')}
+                  style={{ width: 32, height: 32, borderRadius: 9 }}
+                />
+                <View>
+                  <Text className="text-white text-lg font-bold tracking-wide" style={{ fontFamily: 'Menlo' }}>上岸</Text>
+                </View>
               </View>
+              <Text className="text-blue-100/80 text-xs mt-2">一步一个脚印，早日上岸</Text>
               <Text className="text-slate-300 text-xs mt-2">总负债（剩余本金）</Text>
               <Text className="text-white text-3xl font-bold mt-1" style={{ fontFamily: 'Menlo' }}>
                 ¥{fmtMoney(metrics.totalDebt)}

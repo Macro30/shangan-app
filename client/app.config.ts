@@ -20,7 +20,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#0F2A43"
+        "backgroundColor": "#FFFFFF"
       },
       "package": "com.shangan.debttracker"
     },
@@ -40,9 +40,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#0F2A43"
+          "backgroundColor": "#FFFFFF"
         }
       ],
       [
