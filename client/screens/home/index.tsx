@@ -148,11 +148,11 @@ export default function HomeScreen() {
         {/* Hero Header */}
         <View
           className="px-5 pt-2 pb-6"
-          style={{ backgroundColor: PALETTE.primary, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }}
+          style={{ backgroundColor: PALETTE.primary, borderBottomLeftRadius: 24, borderBottomRightRadius: 24,paddingTop:24 }}
         >
           <View className="flex-row items-center justify-between" style={{paddingTop:10}}>
             <View>
-              <View className="flex-row items-center gap-2">
+{/*              <View className="flex-row items-center gap-2">
                 <Image
                   source={require('@/assets/images/icon.png')}
                   style={{ width: 32, height: 32, borderRadius: 9 }}
@@ -160,8 +160,8 @@ export default function HomeScreen() {
                 <View>
                   <Text className="text-white text-lg font-bold tracking-wide" style={{ fontFamily: 'Menlo' }}>上岸</Text>
                 </View>
-              </View>
-              <Text className="text-blue-100/80 text-xs mt-2">一步一个脚印，早日上岸</Text>
+              </View>*/}
+{/*              <Text className="text-blue-100/80 text-xs mt-2">一步一个脚印，早日上岸</Text>*/}
               <Text className="text-slate-300 text-xs mt-2">总负债（剩余本金）</Text>
               <Text className="text-white text-3xl font-bold mt-1" style={{ fontFamily: 'Menlo' }}>
                 ¥{fmtMoney(metrics.totalDebt)}

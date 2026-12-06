@@ -183,19 +183,19 @@ export default function DebtFormModal({ visible, data, onClose, onSave }: Props)
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <View className="flex-1 justify-end bg-black/40">
+          <View className="flex-1 justify-end bg-black/40" style={{paddingTop:80}}>
             <View className="bg-white dark:bg-slate-900 rounded-t-3xl" style={{ paddingBottom: Platform.OS === 'ios' ? 30 : 16 }}>
               <View className="items-center pt-3 pb-1">
                 <View className="h-1.5 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
               </View>
-              <View className="flex-row items-center justify-between px-5 pt-2">
+{/*              <View className="flex-row items-center justify-between px-5 pt-2">
                 <Text className="text-slate-900 dark:text-white text-lg font-bold">
                   {data ? '编辑债务' : '新增债务'}
                 </Text>
                 <TouchableOpacity onPress={onClose} className="h-8 w-8 items-center justify-center">
                   <Text className="text-slate-400 text-xl">✕</Text>
                 </TouchableOpacity>
-              </View>
+              </View>*/}
 
               <ScrollView
                 className="px-5"
@@ -272,7 +272,7 @@ export default function DebtFormModal({ visible, data, onClose, onSave }: Props)
                 <TextInput
                   value={note}
                   onChangeText={setNote}
-                  placeholder="选填，如分期期数、联系人等"
+                  placeholder="选填，如分期数等"
                   placeholderTextColor="#94A3B8"
                   multiline
                   className="bg-slate-100 dark:bg-slate-800 rounded-xl px-4 py-3 text-slate-900 dark:text-white text-base min-h-[72px]"

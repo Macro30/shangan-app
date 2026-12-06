@@ -14,6 +14,7 @@ __pycache__/
 .env
 .cozeproj/reduction
 
+
 # JS/TS bundlers & build outputs
 .next
 .nuxt
@@ -103,3 +104,12 @@ expo-env.d.ts
 *.tsbuildinfo
 node-compile-cache/
 .codegraph/
+
+# Android 签名密钥
+*.jks
+*.keystore
+# 如果你们把签名信息放单独的 credentials.json
+credentials.json
+
+android/keystore.properties
+android/app/*.jks

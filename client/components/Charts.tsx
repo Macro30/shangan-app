@@ -75,7 +75,7 @@ export function DonutChart({
           y={size / 2 + 12}
           textAnchor="middle"
           fill="#0F172A"
-          fontSize={16}
+          fontSize={12}
           fontWeight="bold"
           fontFamily="Menlo"
         >
@@ -203,7 +203,7 @@ export function BarChart({
   const padR = 14;
   const padB = 20;
   const chartW = Math.max(width - 80, 220) - padL - padR;
-  const chartH = height - padB - 12;
+  const chartH = height - padB - 15;
   const max = Math.max(...data.map((d) => d.value), 1);
   const n = data.length || 1;
   const slot = chartW / n;

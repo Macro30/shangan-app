@@ -122,7 +122,7 @@ export function Segmented<T extends string | number>({
           <TouchableOpacity
             key={o.value}
             onPress={() => onChange(o.value)}
-            className={`flex-1 py-2 rounded-lg items-center ${active ? 'bg-white dark:bg-slate-600' : ''}`}
+            className={`flex-1 py-1 rounded-lg items-center ${active ? 'bg-white dark:bg-slate-600' : ''}`}
             style={active ? { shadowColor: '#64748B', shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } } : undefined}
           >
             <Text className={`text-sm font-medium ${active ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}>

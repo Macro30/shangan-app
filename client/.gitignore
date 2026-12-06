@@ -33,3 +33,6 @@ pnpm-debug.log*
 .env.local
 expo-env.d.ts
 # @end expo-cli
+
+/keystores/
+*.jks

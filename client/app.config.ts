@@ -1,5 +1,5 @@
 import { ExpoConfig, ConfigContext } from 'expo/config';
-
+const withAndroidSigning = require('./plugins/withAndroidSigning') as ConfigPlugin;
 const appName = '上岸';
 const slugAppName = 'shangan-debt-tracker';
 
@@ -14,8 +14,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     "scheme": "shangan",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "jsEngine": "hermes",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.shangan.debttracker"
     },
     "android": {
       "adaptiveIcon": {
@@ -59,14 +61,27 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           "locationWhenInUsePermission": `负债还款管家App需要访问您的位置以提供周边服务及导航功能。`
         }
       ],
-      [
-        "expo-camera",
-        {
-          "cameraPermission": `负债还款管家App需要访问相机以拍摄照片和视频。`,
-          "microphonePermission": `负债还款管家App需要访问麦克风以录制视频声音。`,
-          "recordAudioAndroid": true
-        }
-      ]
+
+        [
+          "expo-build-properties",
+          {
+            android: {
+              buildArchs: ["arm64-v8a"],
+              enableMinifyInReleaseBuilds: true,
+              enableShrinkResourcesInReleaseBuilds: true
+            }
+          }
+        ],
+        [
+          withAndroidSigning,
+          {
+            // 路径是相对于 android/app/build.gradle
+            storeFile: "../../keystores/shangan.jks",
+            storePassword: "dev76503",
+            keyAlias: "shangan-key",
+            keyPassword: "dev76503"
+          }
+        ]
     ],
     "experiments": {
       "typedRoutes": true
